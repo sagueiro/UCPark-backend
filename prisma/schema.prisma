@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ReportStatus {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+}
+
+// ---------- TABLE 1: user ----------
+model User {
+  id           Int      @id @default(autoincrement())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reports Report[]
+
+  @@map("users")
+}
+
+// ---------- TABLE 2: parking (1 baris = 1 slot) ----------
+model Parking {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique // contoh: "A03"
+  letter     String // "A" .. "O"
+  number     Int // 1 .. 25
+  sector     String // "utara" | "samping" | "depan"
+  isOccupied Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@index([sector])
+  @@index([isOccupied])
+  @@map("parking")
+}
+
+// ---------- TABLE 3: report ----------
+model Report {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String
+  imageUrl    String?
+  status      ReportStatus @default(MENUNGGU)
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@map("reports")
+}
